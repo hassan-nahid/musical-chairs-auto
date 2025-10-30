@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Musical Chairs — Auto Control</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: rgba(255,255,255,0.8);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0ea5a4;
+      --danger: #ef4444;
+      --shadow: rgba(2,6,23,0.1);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1220;
+      --card: rgba(11,18,32,0.85);
+      --text: #e6eef8;
+      --muted: #9ca3af;
+      --accent: #34d399;
+      --danger: #f87171;
+      --shadow: rgba(0,0,0,0.5);
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body {
+      font-family: "Noto Sans Bengali", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 8px 25px var(--shadow);
+      backdrop-filter: blur(12px);
+      transition: all 0.3s ease;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--accent);
+    }
+
+    p.lead {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 18px;
+      margin-top: 12px;
+    }
+
+    @media(max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 13px;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    input, select, button {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(2,6,23,0.1);
+      width: 100%;
+      font-size: 14px;
+      background: rgba(255,255,255,0.6);
+      color: var(--text);
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    [data-theme="dark"] input, [data-theme="dark"] select {
+      background: rgba(255,255,255,0.05);
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(14,165,164,0.3);
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #6b7280; 
+      color: #fff;
+    }
+
+    .btn-info {
+      background: #3b82f6; 
+      color: #fff;
+    }
+
+    .btn {
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .btn:hover {
+      transform: scale(1.04);
+      opacity: 0.9;
+    }
+
+    .small {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .toggles {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(2,6,23,0.1);
+      background: rgba(255,255,255,0.3);
+    }
+
+    iframe, audio {
+      width: 100%;
+      margin-top: 10px;
+      border-radius: 10px;
+    }
+
+    #queue {
+      background: rgba(2,6,23,0.05);
+      padding: 10px;
+      border-radius: 8px;
+      min-height: 60px;
+    }
+
+    ul {
+      margin: 6px 0;
+      padding-left: 18px;
+    }
+
+    .notes {
+      border-top: 1px solid rgba(2,6,23,0.08);
+      margin-top: 12px;
+      padding-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h1 id="title">Musical Chairs — Auto Control</h1>
+          <p class="lead" id="subtitle">Random play/pause using YouTube playlists or local audio files. English by default; switchable to Bengali. Dark mode supported.</p>
+        </div>
+        <div class="toggles">
+            <div>
+              <div class="small" id="lblLang">Language</div>
+              <select id="langSelect" class="badge">
+                <option value="en" selected>English</option>
+                <option value="bn">বাংলা</option>
+              </select>
+            </div>
+          <div>
+            <div class="small" id="lblTheme">Theme</div>
+            <select id="themeSelect" class="badge">
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label id="lblSource">গানের উৎস</label>
+          <select id="sourceSelect">
+            <option value="youtube">ইউটিউব (ভিডিও বা প্লেলিস্ট)</option>
+            <option value="file">স্থানীয় অডিও ফাইল</option>
+          </select>
+
+          <div id="youtubeBlock" style="margin-top:10px;">
+            <label id="lblYouTube">ইউটিউব ভিডিও বা প্লেলিস্ট লিংক</label>
+            <input id="youtubeUrl" placeholder="https://www.youtube.com/watch?v=..." />
+            <div class="small" id="youtubeHint">সম্পূর্ণ ইউটিউব লিংক দিন।</div>
+          </div>
+
+          <div id="fileBlock" style="display:none;margin-top:10px;">
+            <label id="lblFiles">অডিও ফাইল নির্বাচন করুন (একাধিক ফাইল দেওয়া যাবে)</label>
+            <input id="fileInput" type="file" accept="audio/*" multiple />
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+            <div style="flex:1;">
+              <label id="lblPlayMin">ন্যূনতম বাজানোর সময় (সেকেন্ড)</label>
+              <input id="minPlay" type="number" value="10" min="1" />
+            </div>
+            <div style="width:150px;">
+              <label id="lblPlayMax">সর্বোচ্চ বাজানোর সময় (সেকেন্ড)</label>
+              <input id="maxPlay" type="number" value="30" min="1" />
+            </div>
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+            <div style="flex:1;">
+              <label id="lblBreakMin">ন্যূনতম বিরতি (সেকেন্ড)</label>
+              <input id="minBreak" type="number" value="3" min="0" />
+            </div>
+            <div style="width:150px;">
+              <label id="lblBreakMax">সর্বোচ্চ বিরতি (সেকেন্ড)</label>
+              <input id="maxBreak" type="number" value="7" min="0" />
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="startBtn" class="btn btn-primary">গেম শুরু</button>
+            <button id="pauseBtn" class="btn btn-secondary">বিরতি দিন</button>
+            <button id="stopBtn" class="btn btn-danger">বন্ধ ও রিসেট</button>
+            <button id="testBtn" class="btn btn-info">পরীক্ষা চালান</button>
+          </div>
+
+          <div class="small" style="margin-top:10px;" id="status">অবস্থা: নিষ্ক্রিয়</div>
+
+          <div id="playerArea"></div>
+
+          <div class="notes">
+            <strong id="noteTitle">নোট:</strong>
+            <p id="noteText" class="small">ব্রাউজারের নিয়মের কারণে প্রথমবার অডিও বা ভিডিও নিজে থেকে চালু করতে হতে পারে। প্লেলিস্ট সমর্থিত।</p>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" style="padding:14px;">
+            <h3 id="sideTitle">অবস্থা ও তথ্য</h3>
+            <p id="sideDesc" class="small">অ্যাপ সম্পর্কিত কনটেন্ট এবং দ্রুত টিপস।</p>
+            <div style="margin-top:8px;">
+              <label class="small" id="lblQueue">সারি</label>
+              <div id="queue" class="small">কোনো ফাইল যুক্ত হয়নি</div>
+            </div>
+            <div style="margin-top:10px;">
+              <label class="small" id="lblMode">বর্তমান মোড</label>
+              <div id="modeBadge" class="badge">নিষ্ক্রিয়</div>
+            </div>
+            <div style="margin-top:10px;">
+              <label class="small" id="lblTips">দ্রুত টিপস</label>
+              <ul class="small">
+                <li id="tip1">প্রথমে ভিডিও চালাতে ম্যানুয়ালি ক্লিক করতে হতে পারে।</li>
+                <li id="tip2">সর্বোচ্চ বাজানোর সময় ৩০ সেকেন্ডের বেশি হলে তা স্বয়ংক্রিয়ভাবে সীমিত হবে।</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+    <script>
+    // --- Localization strings ---
+    const LOCALES = {
+  bn: {
+        title: 'মিউজিক্যাল চেয়ার — স্বয়ংক্রিয় নিয়ন্ত্রণ',
+        subtitle: 'ইউটিউব প্লেলিস্ট বা লোকাল অডিও দিয়ে স্বয়ংক্রিয়ভাবে বাজবে ও বন্ধ হবে।',
+        lblSource: 'গানের উৎস',
+        lblYouTube: 'ইউটিউব URL বা প্লেলিস্ট URL',
+        youtubeHint: 'সম্পূর্ণ ইউটিউব লিংক বা শেয়ার লিংক ব্যবহার করুন।',
+  lblFiles: 'লোকাল অডিও ফাইল (একাধিক নির্বাচন করা যাবে)',
+  sourceYouTube: 'ইউটিউব (ভিডিও বা প্লেলিস্ট)',
+  sourceFile: 'স্থানীয় অডিও ফাইল',
+        lblPlayMin: 'ন্যূনতম বাজানোর সময় (সেকেন্ড)',
+        lblPlayMax: 'সর্বোচ্চ বাজানোর সময় (সেকেন্ড)',
+        lblBreakMin: 'ন্যূনতম বিরতি (সেকেন্ড)',
+        lblBreakMax: 'সর্বোচ্চ বিরতি (সেকেন্ড)',
+        startBtn: 'গেম শুরু', stopBtn: 'বন্ধ ও রিসেট', testBtn: 'পরীক্ষা চালান', pauseBtn: 'বিরতি দিন', resumeBtn: 'পুনরায় চালু করুন',
+        notesTitle: 'নোট',
+        notesText: 'ব্রাউজারের অটোপ্লে নীতির কারণে প্রথমবার ম্যানুয়ালি প্লে করতে হতে পারে। প্লেলিস্ট সমর্থিত।',
+        statusIdle: 'অবস্থা: নিষ্ক্রিয়', statusRunning: 'অবস্থা: চলছে', statusPaused: 'অবস্থা: বিরত',
+        queueEmpty: 'কোনো ফাইল যুক্ত হয়নি',
+  modeAuto: 'অটো', modeBreak: 'বিরতি', modeIdle: 'নিষ্ক্রিয়',
+  // small UI labels
+  queueLabel: 'সারি',
+  modeLabel: 'বর্তমান মোড',
+  tipsLabel: 'দ্রুত টিপস',
+  themeLabel: 'থিম',
+        invalidYouTube: 'অনুগ্রহ করে সঠিক YouTube ভিডিও বা প্লেলিস্ট URL দিন।',
+        invalidFile: 'অনুগ্রহ করে অডিও ফাইল নির্বাচন করুন।',
+        autoplayBlockedVideo: 'ব্রাউজার অটোপ্লে ব্লক করেছে। ভিডিওর প্লে বোতাম টিপুন।',
+        autoplayBlockedPlayer: 'ব্রাউজার অটোপ্লে ব্লক করেছে। প্লেয়ারে প্লে ক্লিক করুন।',
+        autoplayBlockedFileStart: 'ব্রাউজারের অটোপ্লে ব্লক করেছে। প্রথমে ম্যানুয়ালি প্লে করে তারপর গেম শুরু করুন।',
+        sideSuffix: ' ও তথ্য',
+        tip1: 'ভিডিও প্রথমবার প্লে করতে ম্যানুয়ালি ক্লিক করতে হতে পারে।',
+        tip2: 'সর্বোচ্চ প্লে ৩০ সেকেন্ডের বেশি হলে তা ৩০ সেকেন্ডে সীমাবদ্ধ করা হবে।',
+        themeLight: 'হালকা', themeDark: 'অন্ধকার',
+        maxPlayCap: 'সর্বোচ্চ প্লে ৩০ সেকেন্ডে সীমাবদ্ধ করা হয়েছে।'
+      },
+  en: {
+        title: 'Musical Chairs — Auto Control',
+        subtitle: 'Random play/pause using YouTube playlists or local audio files.',
+        lblSource: 'Song source',
+        lblYouTube: 'YouTube URL or Playlist URL',
+        youtubeHint: 'Full YouTube URL or share link works.',
+  lblFiles: 'Local audio files (you can select multiple)',
+  sourceYouTube: 'YouTube (video / playlist)',
+  sourceFile: 'Local audio file(s)',
+        lblPlayMin: 'Min play (seconds)', lblPlayMax: 'Max play (seconds)',
+        lblBreakMin: 'Min break (seconds)', lblBreakMax: 'Max break (seconds)',
+        startBtn: 'Start Game', stopBtn: 'Stop & Reset', testBtn: 'Test Play', pauseBtn: 'Pause Auto', resumeBtn: 'Resume Auto',
+        notesTitle: 'Notes', notesText: 'Browser autoplay policy may require manual play first. Playlists supported.',
+        statusIdle: 'Status: Idle', statusRunning: 'Status: Running', statusPaused: 'Status: Paused',
+        queueEmpty: 'Queue empty',
+  modeAuto: 'Auto', modeBreak: 'Break', modeIdle: 'Idle',
+  // small UI labels
+  queueLabel: 'Queue',
+  modeLabel: 'Current mode',
+  tipsLabel: 'Quick tips',
+  themeLabel: 'Theme',
+        invalidYouTube: 'Please provide a valid YouTube video or playlist URL.',
+        invalidFile: 'Please select local audio file(s).',
+        autoplayBlockedVideo: 'Browser blocked autoplay. Click Play on the video.',
+        autoplayBlockedPlayer: 'Browser blocked autoplay. Click Play on the player.',
+        autoplayBlockedFileStart: 'Browser autoplay blocked. Play the audio manually once, then press Start Game again.',
+        sideSuffix: ' & Info',
+        tip1: 'You may need to click Play once manually because of browser policies.',
+        tip2: 'If Max play > 30s, it will be capped to 30s automatically.',
+        themeLight: 'Light', themeDark: 'Dark',
+        maxPlayCap: 'Max play has been capped at 30 seconds.'
+      }
+    };
+
+    // --- DOM ---
+    const sourceSelect = document.getElementById('sourceSelect');
+    const youtubeBlock = document.getElementById('youtubeBlock');
+    const fileBlock = document.getElementById('fileBlock');
+    const youtubeUrlInput = document.getElementById('youtubeUrl');
+    const fileInput = document.getElementById('fileInput');
+    const playerArea = document.getElementById('playerArea');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const testBtn = document.getElementById('testBtn');
+    const minPlay = document.getElementById('minPlay');
+    const maxPlay = document.getElementById('maxPlay');
+    const minBreak = document.getElementById('minBreak');
+    const maxBreak = document.getElementById('maxBreak');
+    const queueEl = document.getElementById('queue');
+    const modeBadge = document.getElementById('modeBadge');
+    const statusEl = document.getElementById('status');
+    const langSelect = document.getElementById('langSelect');
+    const themeSelect = document.getElementById('themeSelect');
+
+    // localized elements
+    const elsText = {
+      title: document.getElementById('title'), subtitle: document.getElementById('subtitle'),
+      lblSource: document.getElementById('lblSource'), lblYouTube: document.getElementById('lblYouTube'), youtubeHint: document.getElementById('youtubeHint'),
+      lblFiles: document.getElementById('lblFiles'), lblPlayMin: document.getElementById('lblPlayMin'), lblPlayMax: document.getElementById('lblPlayMax'),
+      lblBreakMin: document.getElementById('lblBreakMin'), lblBreakMax: document.getElementById('lblBreakMax'),
+      noteTitle: document.getElementById('noteTitle'), noteText: document.getElementById('noteText'),
+      sideTitle: document.getElementById('sideTitle'), sideDesc: document.getElementById('sideDesc'),
+      tip1: document.getElementById('tip1'), tip2: document.getElementById('tip2'),
+      startBtn: startBtn, pauseBtn: pauseBtn, stopBtn: stopBtn, testBtn: testBtn
+    };
+
+    // state
+    let mode = 'youtube';
+    let ytPlayer = null; // YT player
+    let audioEl = null; // audio element for single file
+    let audioQueue = []; // For local files
+    let rigTimer = null;
+    let autoRunning = false;
+    let autoPaused = false;
+
+    // theme
+    function applyTheme(t){
+      if(t==='dark') document.documentElement.setAttribute('data-theme','dark');
+      else document.documentElement.removeAttribute('data-theme');
+    }
+    themeSelect.addEventListener('change', e=>applyTheme(e.target.value));
+
+    // Language
+    function applyLang(l){
+      const L = LOCALES[l];
+      elsText.title.textContent = L.title;
+      elsText.subtitle.textContent = L.subtitle;
+      elsText.lblSource.textContent = L.lblSource;
+      elsText.lblYouTube.textContent = L.lblYouTube;
+      elsText.youtubeHint.textContent = L.youtubeHint;
+      elsText.lblFiles.textContent = L.lblFiles;
+      elsText.lblPlayMin.textContent = L.lblPlayMin;
+      elsText.lblPlayMax.textContent = L.lblPlayMax;
+      elsText.lblBreakMin.textContent = L.lblBreakMin;
+      elsText.lblBreakMax.textContent = L.lblBreakMax;
+      elsText.noteTitle.textContent = L.notesTitle;
+      elsText.noteText.textContent = L.notesText;
+  document.getElementById('sideTitle').textContent = L.notesTitle + L.sideSuffix;
+      document.getElementById('sideDesc').textContent = L.notesText;
+      document.getElementById('tip1').textContent = L.tip1;
+      document.getElementById('tip2').textContent = L.tip2;
+      startBtn.textContent = L.startBtn;
+      pauseBtn.textContent = L.pauseBtn;
+      stopBtn.textContent = L.stopBtn;
+      testBtn.textContent = L.testBtn;
+      // theme option labels
+      if(themeSelect && themeSelect.options && themeSelect.options.length>=2){
+        themeSelect.options[0].text = L.themeLight || themeSelect.options[0].text;
+        themeSelect.options[1].text = L.themeDark || themeSelect.options[1].text;
+      }
+      // source dropdown
+      if(sourceSelect && sourceSelect.options && sourceSelect.options.length>=2){
+        sourceSelect.options[0].text = L.sourceYouTube || sourceSelect.options[0].text;
+        sourceSelect.options[1].text = L.sourceFile || sourceSelect.options[1].text;
+      }
+      // small static labels
+      const lblLangEl = document.getElementById('lblLang'); if(lblLangEl) lblLangEl.textContent = (l==='bn') ? 'ভাষা' : 'Language';
+      const lblThemeEl = document.getElementById('lblTheme'); if(lblThemeEl) lblThemeEl.textContent = L.themeLabel || lblThemeEl.textContent;
+      const lblQueueEl = document.getElementById('lblQueue'); if(lblQueueEl) lblQueueEl.textContent = L.queueLabel || lblQueueEl.textContent;
+      const lblModeEl = document.getElementById('lblMode'); if(lblModeEl) lblModeEl.textContent = L.modeLabel || lblModeEl.textContent;
+      const lblTipsEl = document.getElementById('lblTips'); if(lblTipsEl) lblTipsEl.textContent = L.tipsLabel || lblTipsEl.textContent;
+      // document title
+      document.title = L.title;
+      statusEl.textContent = L.statusIdle;
+      // set mode and queue defaults
+      modeBadge.textContent = L.modeIdle;
+      updateQueueUI();
+      // set document language attribute
+      document.documentElement.lang = l;
+    }
+    langSelect.addEventListener('change', e=>applyLang(e.target.value));
+
+  // initial language & theme
+  // prefer English by default; ensure the select value is set before applying
+  try{ langSelect.value = langSelect.value || 'en'; }catch(e){}
+  applyLang(langSelect.value);
+    applyTheme(themeSelect.value);
+
+    // source toggle
+    sourceSelect.addEventListener('change', ()=>{
+      mode = sourceSelect.value;
+      youtubeBlock.style.display = mode==='youtube' ? '' : 'none';
+      fileBlock.style.display = mode==='file' ? '' : 'none';
+      cleanupPlayer();
+    });
+
+    function cleanupPlayer(){
+      stopAutomation();
+      playerArea.innerHTML = '';
+      ytPlayer = null; audioEl = null; audioQueue = []; updateQueueUI();
+    }
+
+    // --- YouTube handling ---
+    function extractYouTubeID(url){
+      try{
+        const u = new URL(url.trim());
+        if(u.hostname.includes('youtu.be')) return {id: u.pathname.slice(1), list: u.searchParams.get('list')};
+        if(u.searchParams.has('v') || u.searchParams.has('list')) return {id: u.searchParams.get('v'), list: u.searchParams.get('list')};
+        const parts = u.pathname.split('/').filter(Boolean);
+        return {id: parts.pop(), list: null};
+      }catch(e){
+        return {id:null,list:null};
+      }
+    }
+
+    function setupYouTubePlayer(videoId, listId){
+      cleanupPlayer();
+      const iframe = document.createElement('iframe');
+      iframe.id = 'yt-iframe';
+      iframe.width = '100%';
+      iframe.height = '220';
+      const listParam = listId? `&list=${listId}` : '';
+      iframe.src = `https://www.youtube.com/embed/${videoId || ''}?enablejsapi=1&rel=0&modestbranding=1${listParam}`;
+      iframe.allow = 'autoplay; encrypted-media';
+      playerArea.appendChild(iframe);
+
+      if(!window.YT){
+        const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.body.appendChild(tag);
+      }
+
+      const waitForYT = setInterval(()=>{
+        if(window.YT && window.YT.Player){
+          clearInterval(waitForYT);
+          ytPlayer = new YT.Player('yt-iframe',{
+            events: {
+              onReady: ()=>{ console.log('YT ready'); },
+              onStateChange: (e)=>{ if(e.data===YT.PlayerState.ENDED) console.log('ended'); }
+            }
+          });
+        }
+      },300);
+    }
+
+    // --- Local audio queue ---
+    fileInput.addEventListener('change', (e)=>{
+      const files = Array.from(e.target.files||[]);
+      audioQueue = files.map(f=>({name:f.name,file:f,url:URL.createObjectURL(f)}));
+      updateQueueUI();
+      if(audioQueue.length) setupAudioElement(audioQueue[0].url);
+    });
+
+    function setupAudioElement(src){
+      cleanupPlayer();
+      audioEl = document.createElement('audio'); audioEl.controls = true; audioEl.src = src; playerArea.appendChild(audioEl);
+      audioEl.addEventListener('play', ()=>statusEl.textContent = LOCALES[langSelect.value].statusRunning);
+      audioEl.addEventListener('pause', ()=>statusEl.textContent = LOCALES[langSelect.value].statusPaused);
+      audioEl.addEventListener('ended', ()=>{
+        // advance queue
+        if(audioQueue.length>1){ audioQueue.shift(); updateQueueUI(); setupAudioElement(audioQueue[0].url); audioEl.play().catch(()=>{}); }
+      });
+      updateQueueUI();
+    }
+
+    function updateQueueUI(){
+      const L = LOCALES[langSelect.value];
+      if(audioQueue.length===0) queueEl.textContent = L.queueEmpty;
+      else queueEl.innerHTML = audioQueue.map((q,i)=>`<div>${i+1}. ${q.name}</div>`).join('');
+    }
+
+    // --- Automation logic ---
+    function randomBetween(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+
+    function startAutomation(){
+      if(autoRunning) return;
+      autoRunning = true; autoPaused = false; statusEl.textContent = LOCALES[langSelect.value].statusRunning; modeBadge.textContent = LOCALES[langSelect.value].modeAuto;
+      schedulePlay();
+    }
+
+    function schedulePlay(){
+      stopAutomation();
+      // enforce limits
+      let minP = Math.max(1, parseInt(minPlay.value)||1);
+      let maxP = Math.max(minP, parseInt(maxPlay.value)||minP);
+      if(maxP>30) maxP = 30; // cap at 30s
+      let minB = Math.max(0, parseInt(minBreak.value)||0);
+      let maxB = Math.max(minB, parseInt(maxBreak.value)||minB);
+
+      const playDur = randomBetween(minP, maxP) * 1000;
+      console.log('will play for', playDur);
+
+      // ensure playing
+      (async ()=>{
+        try{
+          await ensurePlay();
+        }catch(e){ console.warn('play failed',e); }
+      })();
+
+      // after play duration, pause and schedule break
+      rigTimer = setTimeout(async ()=>{
+        await ensurePause();
+        // break duration
+        const breakDur = randomBetween(minB, maxB) * 1000;
+    modeBadge.textContent = LOCALES[langSelect.value].modeBreak;
+        console.log('break for', breakDur);
+        rigTimer = setTimeout(()=>{
+          modeBadge.textContent = LOCALES[langSelect.value].modeAuto;
+          if(autoRunning && !autoPaused) schedulePlay();
+        }, breakDur);
+      }, playDur);
+    }
+
+    function stopAutomation(){ if(rigTimer){ clearTimeout(rigTimer); rigTimer=null; } }
+
+    async function ensurePlay(){
+      if(mode==='youtube'){
+        if(!ytPlayer) {
+          const ids = extractYouTubeID(youtubeUrlInput.value||'');
+          setupYouTubePlayer(ids.id, ids.list);
+          // wait a bit then try play
+          await new Promise(r=>setTimeout(r,1200));
+        }
+        try{ ytPlayer.playVideo(); }catch(e){ console.warn('YT play failed',e); }
+      }else{
+        if(!audioEl && audioQueue.length) setupAudioElement(audioQueue[0].url);
+        if(audioEl) await audioEl.play().catch(()=>console.warn('autoplay blocked'));
+      }
+    }
+
+    async function ensurePause(){
+      if(mode==='youtube'){
+        if(ytPlayer && ytPlayer.pauseVideo) try{ ytPlayer.pauseVideo(); }catch(e){}
+      }else{ if(audioEl && !audioEl.paused) audioEl.pause(); }
+    }
+
+    // --- Buttons ---
+    startBtn.addEventListener('click', ()=>{
+      if(mode==='youtube'){
+        const vals = extractYouTubeID(youtubeUrlInput.value||'');
+        if(!vals.id && !vals.list){ alert(LOCALES[langSelect.value].invalidYouTube); return; }
+        setupYouTubePlayer(vals.id, vals.list);
+        // ask user to manually start if autoplay blocked
+        setTimeout(()=>{
+          startAutomation();
+        },800);
+      }else{
+        if(!fileInput.files.length){ alert(LOCALES[langSelect.value].invalidFile); return; }
+        // ensure first audio loaded
+        if(!audioEl) setupAudioElement(URL.createObjectURL(fileInput.files[0]));
+        audioEl.play().then(()=> startAutomation()).catch(()=>{
+          alert(LOCALES[langSelect.value].autoplayBlockedFileStart);
+        });
+      }
+    });
+
+    pauseBtn.addEventListener('click', ()=>{
+      if(!autoRunning) return;
+      autoPaused = !autoPaused;
+      const L = LOCALES[langSelect.value];
+      if(autoPaused){ stopAutomation(); pauseBtn.textContent = L.resumeBtn; statusEl.textContent = L.statusPaused; }
+      else{ pauseBtn.textContent = L.pauseBtn; schedulePlay(); }
+    });
+
+    stopBtn.addEventListener('click', ()=>{
+      stopAutomation(); autoRunning=false; autoPaused=false; cleanupPlayer(); statusEl.textContent = LOCALES[langSelect.value].statusIdle; modeBadge.textContent = LOCALES[langSelect.value].modeIdle;
+    });
+
+    testBtn.addEventListener('click', ()=>{
+      if(mode==='youtube'){
+        const vals = extractYouTubeID(youtubeUrlInput.value||'');
+        if(!vals.id && !vals.list){ alert(LOCALES[langSelect.value].invalidYouTube); return; }
+        setupYouTubePlayer(vals.id, vals.list);
+        setTimeout(()=>{ try{ ytPlayer.playVideo(); }catch(e){ alert(LOCALES[langSelect.value].autoplayBlockedVideo); } },900);
+      }else{
+        if(!fileInput.files.length){ alert(LOCALES[langSelect.value].invalidFile); return; }
+        setupAudioElement(URL.createObjectURL(fileInput.files[0]));
+        audioEl.play().catch(()=>alert(LOCALES[langSelect.value].autoplayBlockedPlayer));
+      }
+    });
+
+    // ensure maxPlay <= 30 as requested by user guidance
+  maxPlay.addEventListener('change', ()=>{ if(parseInt(maxPlay.value)>30){ maxPlay.value = 30; alert(LOCALES[langSelect.value].maxPlayCap); } });
+
+  // initial queue label
+  updateQueueUI();
+
+    // small UX: keep status updated
+    setInterval(()=>{
+      if(autoRunning) statusEl.textContent = LOCALES[langSelect.value].statusRunning;
+    },1000);
+
+  </script>
+</body>
+</html>
